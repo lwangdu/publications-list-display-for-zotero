@@ -197,7 +197,6 @@ class REST_Controller {
 		return array(
 			'library_type'  => $library_type ? $library_type : $settings['library_type'],
 			'library_id'    => null !== $library_id && '' !== $library_id ? $library_id : $settings['library_id'],
-			'api_key'       => $settings['api_key'],
 			'collection'    => $collection ? $collection : '',
 			'sort'          => $sort ? $sort : 'date',
 			'direction'     => $direction ? $direction : 'desc',
@@ -209,22 +208,22 @@ class REST_Controller {
 	/**
 	 * Confirm a public REST request came from a rendered block source.
 	 *
-	 * Authenticated editor previews may request unsaved source settings; public
-	 * visitors must provide the server-issued signature from block markup.
+	 * Administrators may preview unpublished sources. Other editor previews require
+	 * a live publication. Anonymous readers also need the rendered signature.
 	 *
 	 * @param \WP_REST_Request $request    Request object.
 	 * @param array            $query_args Resolved Zotero source arguments.
 	 * @return true|\WP_Error True when authorized, or an error response.
 	 */
 	private function authorize_source_request( \WP_REST_Request $request, array $query_args ) {
-		if ( current_user_can( 'edit_posts' ) ) {
+		if ( current_user_can( 'manage_options' ) ) {
 			return true;
 		}
 
 		$signature = (string) $request->get_param( 'source_signature' );
 		$expected  = Sync::source_signature( $query_args );
 
-		if ( empty( $signature ) || ! hash_equals( $expected, $signature ) ) {
+		if ( ! current_user_can( 'edit_posts' ) && ( empty( $signature ) || ! hash_equals( $expected, $signature ) ) ) {
 			return new \WP_Error(
 				'zotero_display_invalid_source',
 				__( 'This Zotero source is not available from the public API.', 'publications-list-display-for-zotero' ),
@@ -245,6 +244,10 @@ class REST_Controller {
 		if ( $count > 120 ) {
 			return new \WP_Error( 'zotero_display_rate_limit', __( 'Too many publication requests. Please wait a minute and retry.', 'publications-list-display-for-zotero' ), array( 'status' => 429 ) );
 		}
+		if ( ! Source_Access::is_published( $query_args ) ) {
+			return new \WP_Error( 'zotero_display_unpublished_source', __( 'This source has no public bibliography.', 'publications-list-display-for-zotero' ), array( 'status' => 403 ) );
+		}
+
 		return true;
 	}
 
@@ -304,7 +307,7 @@ class REST_Controller {
 		);
 
 		if ( false !== $sync_result ) {
-			return new \WP_REST_Response( $sync_result, 200, array( 'Cache-Control' => ! empty( $sync_result['sync']['ready'] ) ? 'private, max-age=15' : 'no-store' ) );
+			return new \WP_REST_Response( $sync_result, 200, array( 'Cache-Control' => 'no-store' ) );
 		}
 
 		return new \WP_REST_Response(
@@ -356,14 +359,14 @@ class REST_Controller {
 		}
 
 		if ( 2 > Sync::string_length( $search ) ) {
-			return rest_ensure_response( array( 'authors' => array() ) );
+			return new \WP_REST_Response( array( 'authors' => array() ), 200, array( 'Cache-Control' => 'no-store' ) );
 		}
 
 		$authors = Sync::get_authors( $query_args, $search, $request->get_param( 'limit' ) );
 		if ( false === $authors ) {
-			return rest_ensure_response( array( 'authors' => array() ) );
+			return new \WP_REST_Response( array( 'authors' => array() ), 200, array( 'Cache-Control' => 'no-store' ) );
 		}
 
-		return rest_ensure_response( array( 'authors' => $authors ) );
+		return new \WP_REST_Response( array( 'authors' => $authors ), 200, array( 'Cache-Control' => 'no-store' ) );
 	}
 }

@@ -284,7 +284,6 @@ store( 'zotero-display', {
 			if ( query.trim().length < 2 ) {
 				context.authorSuggestions = [];
 				context.authorOpen = false;
-				context.activeAuthorIndex = -1;
 				return;
 			}
 
@@ -310,7 +309,6 @@ store( 'zotero-display', {
 				if ( requestId === context.authorRequestId ) {
 					context.authorSuggestions = data.authors;
 					context.authorOpen = data.authors.length > 0;
-					context.activeAuthorIndex = -1;
 				}
 			} catch {
 				if ( requestId === context.authorRequestId ) {
@@ -322,6 +320,7 @@ store( 'zotero-display', {
 		authorKeydown: withSyncEvent( function ( event ) {
 			const context = getContext();
 			if ( event.key === 'Escape' ) {
+				++context.authorRequestId;
 				context.authorOpen = false;
 				return;
 			}

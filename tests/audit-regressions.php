@@ -1,6 +1,9 @@
 <?php // phpcs:ignore WordPress.Files.FileName.InvalidClassFileName -- Standalone CLI regression fixture.
 // phpcs:disable Generic.Files.OneObjectStructurePerFile.MultipleFound, Universal.Namespaces.DisallowCurlyBraceSyntax.Forbidden, Universal.Namespaces.OneDeclarationPerFile.MultipleFound, Universal.Namespaces.DisallowDeclarationWithoutName.Forbidden -- Isolated namespaced and global WordPress test doubles.
 namespace Zotero_Display {
+	class Source_Access {
+		public static function is_published( $args ) { return true; }
+	}
 	class Block {
 		public static function clear_fragment_cache() {}
 	}
@@ -36,7 +39,8 @@ namespace {
 	function add_query_arg( $args, $url ) {
 		return $url . '?' . http_build_query( $args ); }
 	function wp_remote_get( $url, $args ) {
-		global $http_calls;
+		global $http_calls, $last_http_args;
+		$last_http_args = $args;
 		++$http_calls;
 		return array(); }
 	function wp_remote_retrieve_response_code( $r ) {
@@ -127,7 +131,8 @@ namespace {
 		$http_calls = 0;
 		$expected   = max( array_map( 'intval', $response_headers ) );
 		$before     = time();
-		$error      = \Zotero_Display\Zotero_API::fetch_page( $args );
+		$error      = \Zotero_Display\Zotero_API::fetch_page( array_merge( $args, array( 'api_key' => 'fixture' ) ) );
+		verify( 0 === $last_http_args['redirection'], 'credentialed Zotero request disables redirects' );
 		verify( $expected === $error->data['retry_after'], 'full server retry delay preserved' );
 		verify( $transients['zotero_display_backoff'] >= $before + $expected, 'stored deadline preserves full cooldown' );
 		$error = \Zotero_Display\Zotero_API::fetch_page( $args );
@@ -167,7 +172,7 @@ namespace {
 	$result = $authorize->invoke( $controller, $request, $args );
 	verify( $result instanceof WP_Error && 429 === $result->data['status'], 'public allowance enforced' );
 	$editor = true;
-	verify( true === $authorize->invoke( $controller, $request, $args ), 'editor bypasses public allowance' );
+	verify( true === $authorize->invoke( $controller, $request, $args ), 'administrator bypasses public allowance' );
 
 	function current_time( $format, $gmt = false ) {
 		return '2026-10-22 12:00:00'; }
@@ -180,5 +185,13 @@ namespace {
 	verify( mb_check_encoding( implode( '', $wpdb->queries ), 'UTF-8' ) && count( $wpdb->queries ) === 2, 'all item and creator SQL contains valid UTF-8' );
 	verify( str_contains( implode( '', $wpdb->queries ), 'Café 水' ), 'valid Unicode remains unchanged in searchable text' );
 	verify( str_contains( implode( '', $wpdb->queries ), '\\ufffd' ), 'invalid UTF-8 replaced in stored JSON instead of blank JSON' );
+
+	$creator          = str_repeat( '水🧪', 110 );
+	$item['creators'] = array( $creator );
+	$wpdb->queries   = array();
+	verify( true === $store->invoke( null, 'source', 'generation', 0, array( $item ) ), 'long Unicode creator stores successfully' );
+	$creator_sql = $wpdb->queries[1];
+	verify( str_contains( $creator_sql, "'" . str_repeat( '水🧪', 95 ) . "水'" ), 'creator column limited to 191 Unicode characters' );
+	verify( str_contains( $creator_sql, md5( $creator ) ), 'creator hash uses full original name' );
 
 }

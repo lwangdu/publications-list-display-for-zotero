@@ -63,3 +63,13 @@ if ( ! str_contains( Zotero_API::diagnostic_response( $r ), 'No plain-text' ) ) 
 	throw new Exception( 'empty fallback' );
 }
 echo "PASS HTML-labeled plain text, fallback redaction and empty body\n";
+
+foreach ( array( 'A', 'é', '水', '🧪' ) as $character ) {
+	if ( Zotero_API::truncate_utf8( str_repeat( $character, 200 ), 191 ) !== str_repeat( $character, 191 ) ) {
+		throw new Exception( 'Unicode truncation failed' );
+	}
+}
+if ( Zotero_API::truncate_utf8( 'text', 0 ) !== '' || Zotero_API::truncate_utf8( '', 191 ) !== '' ) {
+	throw new Exception( 'Empty truncation failed' );
+}
+echo "PASS Unicode character limits and empty truncation\n";

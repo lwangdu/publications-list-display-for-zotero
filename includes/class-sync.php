@@ -217,9 +217,12 @@ class Sync {
 				self::schedule_batch( $source_key, $state['retry_at'] - time() );
 				return;
 			}
-			$settings        = Settings::get_settings();
-			$args            = $state['source_args'];
-			$args['api_key'] = $settings['api_key'];
+			$args       = $state['source_args'];
+			$credential = Source_Access::credential( $args );
+			if ( self::source_key( $args, $credential ) !== $source_key ) {
+				return;
+			}
+			$args['api_key'] = $credential;
 			if ( ! empty( $state['ready'] ) && 2 === (int) ( $state['normalization_version'] ?? 0 ) ) {
 				$args['conditional_version'] = (int) $state['active_version'];
 			}
@@ -547,7 +550,7 @@ class Sync {
 		global $wpdb;
 
 		Block::clear_fragment_cache();
-		wp_clear_scheduled_hook( self::HOOK );
+		self::unschedule();
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', self::items_table() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared -- Fixed plugin-owned table identifier is prepared.
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', self::creators_table() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared -- Fixed plugin-owned table identifier is prepared.
 
@@ -564,7 +567,7 @@ class Sync {
 	 * @return void
 	 */
 	public static function unschedule() {
-		wp_clear_scheduled_hook( self::HOOK );
+		wp_unschedule_hook( self::HOOK );
 	}
 
 	/**
@@ -659,7 +662,7 @@ class Sync {
 					$source_key,
 					$storage_key,
 					// Match varchar(191) without splitting UTF-8 characters; retain full-name identity.
-					mb_substr( $creator, 0, 191, 'UTF-8' ),
+					Zotero_API::truncate_utf8( $creator, 191 ),
 					md5( $creator ),
 					$sync_token,
 				);
@@ -905,13 +908,21 @@ class Sync {
 	 * Build a stable source key that never includes the API key.
 	 *
 	 * @param array $args Normalized source arguments.
+	 * @param string|null $credential Worker credential snapshot, when available.
 	 * @return string Source hash.
 	 */
-	private static function source_key( array $args ) {
+	private static function source_key( array $args, $credential = null ) {
 		$key_args = $args;
 		unset( $key_args['cache_minutes'] );
 
+		// Legacy indexes have unknown credential provenance. Never reuse them for anonymous reads.
+		$key_args['access'] = self::access_partition( $credential ?? Source_Access::credential( $args ) );
 		return md5( wp_json_encode( $key_args ) );
+	}
+
+	/** Partition all indexed and rendered data by the approved credential. */
+	public static function access_partition( $key ) {
+		return '' === $key ? 'anonymous-v1' : wp_hash( 'zotero-private:' . $key );
 	}
 
 	/**

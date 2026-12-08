@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Publications List Display for Zotero
  * Description:       Display a searchable and filterable Zotero bibliography with publication metadata, links, and pagination.
- * Version:            1.0.7
+ * Version:            1.0.8
  * Requires at least:  7.0
  * Requires PHP:       8.3
  * Author:             Lobsang Wangdu
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ZOTERO_DISPLAY_VERSION', '1.0.7' );
+define( 'ZOTERO_DISPLAY_VERSION', '1.0.8' );
 define( 'ZOTERO_DISPLAY_FILE', __FILE__ );
 define( 'ZOTERO_DISPLAY_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ZOTERO_DISPLAY_URL', plugin_dir_url( __FILE__ ) );
@@ -24,6 +24,7 @@ define( 'ZOTERO_DISPLAY_CACHE_GROUP', 'zotero_display' );
 
 require_once ZOTERO_DISPLAY_DIR . 'includes/class-zotero-api.php';
 require_once ZOTERO_DISPLAY_DIR . 'includes/class-settings.php';
+require_once ZOTERO_DISPLAY_DIR . 'includes/class-source-access.php';
 require_once ZOTERO_DISPLAY_DIR . 'includes/class-sync.php';
 require_once ZOTERO_DISPLAY_DIR . 'includes/class-rest-controller.php';
 require_once ZOTERO_DISPLAY_DIR . 'includes/class-block.php';

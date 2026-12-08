@@ -81,6 +81,7 @@ class FakeDB {
 }
 $wpdb = new FakeDB();
 require dirname( __DIR__ ) . '/includes/class-settings.php';
+require dirname( __DIR__ ) . '/includes/class-source-access.php';
 require dirname( __DIR__ ) . '/includes/class-sync.php';
 use Zotero_Display\Sync;
 use Zotero_Display\Settings;

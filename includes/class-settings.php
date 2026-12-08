@@ -87,7 +87,7 @@ class Settings {
 	public function sanitize_settings( $input ) {
 		$stored = get_option( self::OPTION_KEY, array() );
 		$stored = is_array( $stored ) ? $stored : array();
-		if ( ! is_array( $input ) ) {
+		if ( ! current_user_can( 'manage_options' ) || ! is_array( $input ) ) {
 			return $stored;
 		}
 		$output            = array();
@@ -112,6 +112,17 @@ class Settings {
 		$output['library_id']    = $library_id;
 		$output['cache_minutes'] = isset( $input['cache_minutes'] ) ? max( 1, absint( $input['cache_minutes'] ) ) : 60;
 
+		$submitted = $input['approved_sources'] ?? array();
+		$scopes    = is_string( $submitted ) ? preg_split( '/\s+/', trim( $submitted ), -1, PREG_SPLIT_NO_EMPTY ) : (array) $submitted;
+		foreach ( $scopes as $scope ) {
+			if ( ! is_string( $scope ) || ! preg_match( '~^(group|user)/[0-9]+(?:/[A-Z0-9]{8})?$~D', $scope ) ) {
+				add_settings_error( self::OPTION_KEY, 'zotero_display_invalid_scope', __( 'Invalid private source. The previous approval list was retained.', 'publications-list-display-for-zotero' ) );
+				$scopes = $stored['approved_sources'] ?? array();
+				break;
+			}
+		}
+		$output['approved_sources'] = array_values( array_unique( $scopes ) );
+
 		return $output;
 	}
 
@@ -125,7 +136,7 @@ class Settings {
 	public function settings_updated( $old, $saved ) {
 		$old   = is_array( $old ) ? $old : array();
 		$saved = is_array( $saved ) ? $saved : array();
-		foreach ( array( 'api_key', 'library_type', 'library_id' ) as $key ) {
+		foreach ( array( 'api_key', 'library_type', 'library_id', 'approved_sources' ) as $key ) {
 			if ( 'api_key' === $key && defined( 'ZOTERO_DISPLAY_API_KEY' ) ) {
 				continue;
 			}
@@ -161,10 +172,11 @@ class Settings {
 		$settings = wp_parse_args(
 			is_array( $stored ) ? $stored : array(),
 			array(
-				'api_key'       => '',
-				'library_type'  => 'group',
-				'library_id'    => '',
-				'cache_minutes' => 60,
+				'approved_sources' => array(),
+				'api_key'          => '',
+				'library_type'     => 'group',
+				'library_id'       => '',
+				'cache_minutes'    => 60,
 			)
 		);
 		if ( defined( 'ZOTERO_DISPLAY_API_KEY' ) ) {
@@ -214,6 +226,11 @@ class Settings {
 			<form method="post" action="options.php">
 				<?php settings_fields( 'zotero_display_settings_group' ); ?>
 				<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row"><label for="zotero_approved_sources"><?php esc_html_e( 'Approved private sources', 'publications-list-display-for-zotero' ); ?></label></th>
+						<td><textarea id="zotero_approved_sources" class="regular-text" rows="4" aria-describedby="zotero_scope_help" name="<?php echo esc_attr( self::OPTION_KEY ); ?>[approved_sources]"><?php echo esc_textarea( implode( "\n", $settings['approved_sources'] ) ); ?></textarea>
+						<p id="zotero_scope_help" class="description"><?php esc_html_e( 'Enter one exact source per line, for example group/123/ABCD1234 or user/456. A source without a collection selects the whole library. Other sources synchronize anonymously.', 'publications-list-display-for-zotero' ); ?></p></td>
+					</tr>
 					<tr>
 						<th scope="row"><label for="zotero_api_key"><?php esc_html_e( 'Zotero API Key', 'publications-list-display-for-zotero' ); ?></label></th>
 						<td>

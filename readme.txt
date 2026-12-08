@@ -2,8 +2,8 @@
 Contributors: lobsangw
 Tags: zotero, bibliography, citations, gutenberg, publications
 Requires at least: 7.0
-Tested up to: 7.1
-Stable tag: 1.0.7
+Tested up to: 7.2
+Stable tag: 1.0.8
 Requires PHP: 8.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -50,6 +50,10 @@ For a group library, copy the numeric group ID from its Zotero group URL. For a 
 
 = When do I need a Zotero API key? =
 
+Only administrators with the manage_options capability can approve use of the site credential. In Settings → Publications List Display for Zotero, enter one exact source per line under Approved private sources, then save. Use group/123/ABCD1234 for one collection or user/456 for a whole user library. Whole-library and collection blocks are separate approvals. Leave this list empty for public-only use. After upgrading, approve existing private sources and visit the published bibliography to rebuild its index.
+
+Public REST access requires the source block in the saved content of a published, password-free post or page of a publicly viewable type. Nested blocks and published synced patterns are supported. Template-only placements require a matching block in published content. Removing the last matching block, unpublishing its page, or adding a WordPress post password ends access on subsequent requests to WordPress. Purge any separately managed full-page or CDN caches after upgrading or withdrawing content. Previously delivered copies remain with their recipients.
+
 Publicly readable libraries can be displayed without a key. Private libraries require a valid key with read permission for the selected user or group library. Enter only the raw key, without quotes, a `Bearer` prefix, or a header name. Never share your key in screenshots or support messages.
 
 = Why is the API key field blank after saving? =
@@ -66,7 +70,7 @@ HTTP 400 indicates a rejected request; HTTP 403 indicates access was refused. Ch
 
 = Will updating the plugin preserve my settings and publications? =
 
-Replacing the installed plugin through WordPress’s upload/update flow preserves saved settings and the local publication index. Back up the site before updating, and do not delete the plugin first: deletion runs uninstall cleanup and removes plugin-owned data. Changing connection settings or selecting Clear Zotero Cache also clears the local index and requires synchronization again. The Group Library default does not override an existing saved User Library choice.
+Replacing the installed plugin through WordPress’s upload/update flow preserves saved settings. This security update rebuilds the local index to separate anonymous data from data imported using an approved credential. Back up the site before updating, and do not delete the plugin first: deletion runs uninstall cleanup and removes plugin-owned data. Changing connection settings or selecting Clear Zotero Cache also clears the local index and requires synchronization again. The Group Library default does not override an existing saved User Library choice.
 
 = Is the private API key exposed to website visitors? =
 
@@ -78,7 +82,7 @@ Yes. Zotero publication data is stored in plugin-owned local index tables named 
 
 = What happens to plugin data when I delete the plugin? =
 
-Deleting the plugin through WordPress runs `uninstall.php`. It removes the plugin-owned Zotero index tables, plugin settings, schema and synchronization options, plugin transients, supported object-cache group data, and pending synchronization events. Deactivating the plugin does not drop the index tables.
+Deleting the plugin through WordPress runs `uninstall.php`. It removes the plugin-owned Zotero index tables, plugin settings, schema and synchronization options, plugin transients, supported object-cache group data, and pending synchronization events. Deactivation cancels pending batches for every source and preserves the index tables.
 
 = Can a block display a specific collection? =
 
@@ -132,6 +136,12 @@ Deactivate the previous plugin before installing this renamed package. Install a
 Large libraries synchronize in background batches through WordPress Cron. The last completed data remains available while a later refresh is running.
 
 == Changelog ==
+
+= 1.0.8 =
+
+* Only administrators can approve the exact library or collection that may use the site’s Zotero API key. Other sources sync anonymously. Credentialed requests disable redirects.
+* Public publication and author requests now require a matching bibliography on a published, password-free post or page. Withdrawing the last public bibliography revokes access, including through previously issued source signatures.
+* After upgrading, add existing private sources under Approved private sources and visit each published bibliography to rebuild its index. Purge any full-page or CDN caches that serve these pages.
 
 = 1.0.7 =
 
@@ -220,10 +230,14 @@ Outbound Zotero requests use the Zotero-API-Key header. Enter only the API key i
 
 Operational notes: Clearing publication caches preserves Zotero cooldowns. Backoff and Retry-After deadlines are honored in full, including waits longer than one hour. Plain and pretty permalinks are supported. After rotating WordPress salts or deploying frontend changes, purge page/CDN caches so embedded source signatures and markup are refreshed.
 
-Public API requests are limited to 120 per minute per server-reported client IP, shared across items and authors; editors are exempt. Shared-IP visitors share this allowance. The limiter stores a count under a salted hash of the client IP and minute for up to 60 seconds; it does not store the raw IP. Configure the host to provide the actual client IP behind trusted proxies. The database-only counter is best-effort under concurrency; use host/WAF limits for strong abuse protection. Public requests cannot request the complete author facet; use bounded author autocomplete. Pagination is capped at 10,000 pages. Pending synchronization polling slows progressively to 30 seconds.
+Public API requests are limited to 120 per minute per server-reported client IP, shared across items and authors; administrators are exempt. Shared-IP visitors share this allowance. The limiter stores a count under a salted hash of the client IP and minute for up to 60 seconds; it does not store the raw IP. Configure the host to provide the actual client IP behind trusted proxies. The database-only counter is best-effort under concurrency; use host/WAF limits for strong abuse protection. Public requests cannot request the complete author facet; use bounded author autocomplete. Pagination is capped at 10,000 pages. Pending synchronization polling slows progressively to 30 seconds.
 
 Source retention: removing a block does not remove its indexed source because another page or cached block may still use it. Clear Zotero Cache removes all source indexes and they rebuild when rendered; uninstall permanently removes plugin data. Do not use automatic age-based deletion as a substitute for checking source usage.
 
 API credentials: prefer the server-side ZOTERO_DISPLAY_API_KEY constant where hosting permits it. Saved settings are not autoloaded; existing installations are updated when an administrator visits settings.
 
-Readable JavaScript is included in src/ in the ZIP. Developer tooling and tests are available from https://github.com/lwangdu/publications-list-display-for-zotero; clone the repository to run the documented npm tests and build commands.
+Readable JavaScript is included in src/ in the ZIP. Developer tooling and tests are available from the public development repository:
+
+https://github.com/lwangdu/publications-list-display-for-zotero
+
+Clone the repository to run the documented npm tests and build commands.

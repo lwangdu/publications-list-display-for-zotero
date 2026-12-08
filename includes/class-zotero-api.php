@@ -60,6 +60,8 @@ class Zotero_API {
 			),
 		);
 		if ( ! empty( $args['api_key'] ) ) {
+			// Keep this custom credential on the configured Zotero endpoint.
+			$request_args['redirection']               = 0;
 			$request_args['headers']['Zotero-API-Key'] = trim( $args['api_key'] );
 		}
 
@@ -195,7 +197,27 @@ class Zotero_API {
 		$body = preg_replace( '/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i', '[email removed]', $body );
 		$body = preg_replace( '/\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b/', '[IP removed]', $body );
 		$body = sanitize_text_field( $body );
-		return '' !== $body ? mb_substr( $body, 0, 400, 'UTF-8' ) : __( 'No plain-text explanation was returned.', 'publications-list-display-for-zotero' );
+		return '' !== $body ? self::truncate_utf8( $body, 400 ) : __( 'No plain-text explanation was returned.', 'publications-list-display-for-zotero' );
+	}
+
+	/**
+	 * Return a UTF-8 prefix without requiring the optional mbstring extension.
+	 *
+	 * Invalid UTF-8 is omitted rather than emitting a partial or broken character.
+	 *
+	 * @param string $value UTF-8 text.
+	 * @param int    $limit Maximum number of Unicode characters.
+	 * @return string Truncated text.
+	 */
+	public static function truncate_utf8( $value, $limit ) {
+		$limit = max( 0, (int) $limit );
+		if ( 0 === $limit ) {
+			return '';
+		}
+		if ( function_exists( 'mb_substr' ) ) {
+			return mb_substr( $value, 0, $limit, 'UTF-8' );
+		}
+		return 1 === preg_match( '/\A.{0,' . $limit . '}/us', $value, $matches ) ? $matches[0] : '';
 	}
 
 	/**

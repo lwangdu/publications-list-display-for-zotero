@@ -15,7 +15,7 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 function zotero_display_uninstall_site() {
 	global $wpdb;
 
-	wp_clear_scheduled_hook( 'zotero_display_sync_batch' );
+	wp_unschedule_hook( 'zotero_display_sync_batch' );
 
 	delete_option( 'zotero_display_settings' );
 	delete_option( 'zotero_display_schema_version' );

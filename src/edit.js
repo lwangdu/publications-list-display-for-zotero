@@ -512,6 +512,10 @@ export default function Edit( { attributes, setAttributes } ) {
 									<div className="zotero-filter-row">
 										<select
 											className="zotero-display-filter"
+											aria-label={ __(
+												'Filter by year',
+												'publications-list-display-for-zotero'
+											) }
 											disabled
 										>
 											<option>
@@ -523,6 +527,10 @@ export default function Edit( { attributes, setAttributes } ) {
 										</select>
 										<select
 											className="zotero-display-filter"
+											aria-label={ __(
+												'Filter by type',
+												'publications-list-display-for-zotero'
+											) }
 											disabled
 										>
 											<option>
@@ -534,6 +542,10 @@ export default function Edit( { attributes, setAttributes } ) {
 										</select>
 										<select
 											className="zotero-display-filter"
+											aria-label={ __(
+												'Filter by author',
+												'publications-list-display-for-zotero'
+											) }
 											disabled
 										>
 											<option>

@@ -75,3 +75,47 @@ Status: preparation completed where supported; NOT cleared for submission.
 - https://developer.wordpress.org/plugins/wordpress-org/using-the-mcp-server/
 - https://wordpress.org/plugins/plugin-check/
 - https://developer.wordpress.org/block-editor/reference-guides/packages/packages-interactivity/
+
+## WordPress.org pre-submission audit, December 8, 2026
+
+The release candidate is version 1.0.7. The folder, main file stem, package name and text domain agree on `publications-list-display-for-zotero`. The local submission correspondence still requests reviewer confirmation of that slug. Confirm the assigned slug in the WordPress.org review thread before uploading.
+
+- Reproduced a pending source-specific cron event surviving cleanup. Cache clearing, deactivation and uninstall now cancel every event on the plugin's batch hook. On a disposable MySQL 8.0.35 database, each path removed batches for two sources and retained an unrelated event. Deactivation preserved all 123 publications, cache clearing emptied the index, and uninstall removed both plugin tables and the settings while preserving the test page.
+- Ran the default Plugin Check suite with the runtime bootstrap against the extracted final ZIP on stable WordPress 7.2. It returned no findings. PHP syntax, WordPress-Core PHPCS, JS and CSS lint, the PHP and JS regression suites and the production build passed. The Unicode fallback tests also passed with both mbstring functions disabled.
+- Verified ZIP integrity and all 27 packaged files against the checkout. The archive includes readable source, build metadata, GPL license and the external-service disclosure. SHA-256 is `c27545aa0f9673de19970c046d0b5864dab68b05fefb90aec3cec445ce3763b1`.
+- On WordPress 7.2 and PHP 8.5.5, the public group 136065, collection RS53AEWX, synchronized 123 entries through WP-Cron on MySQL. Chromium verified search, zero results, year/type/author filters and forward/back pagination. On SQLite the editor rendered two configured instances after saving and reloading. Filtering one preserved the other's results and page size. Keyboard author selection and dismissal passed at a 375-pixel viewport.
+- WordPress 7.0-series Playground with PHP 8.3 rendered 123 entries using alternate WP-Cron and ordinary page revisits. This minimum-version smoke test preceded the hook cleanup fix. The December 8 default WordPress 7.2 Playground test found traffic-triggered WP-Cron disabled and no publications after four minutes.
+- Private-library authentication, Redis/Memcached concurrency, multisite lifecycle and historical upgrades were outside this run. The reviewer controls the assigned directory slug.
+
+## Security and accessibility review, December 8, 2026
+
+**Release decision.** Hold submission for a private-source access decision. The updated 1.0.7 ZIP has SHA-256 `91529c79dcf89b4d3fab6835c0d6c0fc598428c00f2d49aff1d09de6c8e01a01`. All 27 files passed ZIP integrity and byte comparisons.
+
+### Security
+
+- **High for sites using private libraries with untrusted contributors.** Both read endpoints authorize any account with `edit_posts` to query an indexed source without checking access to the page displaying it. Contributors have this capability in a standard installation. The backend also uses the site-wide key for block-selected library and collection overrides. A broadly scoped key therefore expands which collections content authors can select. This finding comes from reviewing the renderer, worker and REST authorization. The audit used public data. Before release, define the administrator-approved scope for credentialed sources and enforce the same policy in previews, sync and REST reads.
+- **Access after unpublishing.** Anonymous reads require a valid source signature, but its input contains source parameters and no publishing page or revocation state. Someone who already received the signature can retain read access to the index after the page is made private or removed, while the signature and index remain valid. For revocable publication, bind access to a currently published grant and invalidate it when the last authorized publication is withdrawn. Hiding abstracts in the block is a presentation setting.
+- **Credential hardening implemented.** Credentialed requests to the fixed Zotero API endpoint now disable redirects to keep the custom key header on the original host. A transport-argument regression passed with a fixture key. Public, keyless requests retain their existing behavior.
+- **Controls tested.** On stable WordPress 7.2, both public routes returned HTTP 403 for unsigned requests, 200 for a signed public source and 400 for a malformed collection. Regression fixtures passed for administrator capabilities and nonces, rate limiting, retry handling and diagnostic redaction. Reviewed SQL parameterization, output escaping, source normalization and cron argument construction.
+- **Build dependencies.** npm reported 331 affected development dependency entries, including 17 critical and 128 high. These counts include transitive and inherited findings. The production-only audit reported zero. The archive excludes node_modules. npm reported no automatic fix for the direct @wordpress/scripts dependency. Review the toolchain before building with untrusted inputs.
+
+### Accessibility
+
+- Fixed three unnamed year, type and author selectors in the editor preview. Added names to author suggestions and both synchronization progress indicators. Escape now invalidates a pending suggestion request so it cannot reopen the list after dismissal.
+- Chromium and axe-core found zero violations in the tested plugin regions after rebuilding. Coverage included initial results, open author suggestions, empty results, the editor canvas, administrator settings, and a 320 CSS pixel viewport with no horizontal overflow. Separate fixtures exercised plugin-rendered pending and error markup.
+- Keyboard testing covered delayed suggestion dismissal, focus return, selection, search, filters and pagination. PHP and JS regression tests, lint, WordPress-Core PHPCS, production build and Plugin Check with runtime bootstrap passed.
+- Manual screen-reader interaction, other browser engines, private Zotero accounts and persistent-cache deployments remain outside this audit. These results do not certify WCAG conformance.
+
+## Private source approval and withdrawal retest, December 8, 2026
+
+Both private-source findings above are addressed in the rebuilt 1.0.7 candidate. Administrators explicitly approve exact library or collection scopes in Settings. The worker checks its credential against the index partition before importing. Legacy indexes of unknown credential provenance are excluded. Non-administrator previews and signed REST requests require a current, password-free publication. The cached publication ID only accelerates lookup. WordPress rechecks its status and block content, including referenced synced patterns.
+
+- The extracted ZIP passed the source access integration suite on stable WordPress 7.2 with SQLite and MySQL 8.0.35. Fixture credentials went only to the exact approved collection. Contributor approval attempts left settings unchanged. Removing approval made the credentialed index unavailable.
+- With two publications, withdrawing one preserved access. Password-protecting or unpublishing the last one, or removing the source from its synced pattern, returned 403 on both REST routes using the previously issued signature. A warmed block fragment also respected withdrawal.
+- The live public Zotero collection synchronized 123 items and passed search, filters and pagination. The minimum WordPress 7.0-series / PHP 8.3 Playground smoke test displayed the same collection using alternate WP-Cron. Accessibility scans covered the updated administrator form, editor and bibliography. The private upstream response was simulated.
+- Plugin Check including runtime checks, PHP and JS regression suites, PHP syntax, WordPress-Core PHPCS, JS/CSS lint and the production build passed. All 28 ZIP files passed integrity and byte comparisons. SHA-256 is `bdfe1f2e624f3e9335fc672988bc3d46c3cb64e5353bd15fbabad12244228405`.
+- Public grants use WordPress post status, post passwords and saved block content. Theme-template-only placements need a matching published content block. Sites using a separate membership layer should verify their access model before publishing private bibliographies. Full-page and CDN caches are administered separately. The directory slug still needs reviewer confirmation.
+
+## Published 1.0.8
+
+WordPress.org published version 1.0.8 under the confirmed slug `publications-list-display-for-zotero` in [SVN revision 3853193](https://plugins.trac.wordpress.org/changeset/3853193/). All 28 files in the [public download](https://downloads.wordpress.org/plugin/publications-list-display-for-zotero.1.0.8.zip) matched the tested release. The tested local ZIP had SHA-256 `593232fb7020727787e01460212fce7fba0f33a826eefd284d6ce911a885be2e`.

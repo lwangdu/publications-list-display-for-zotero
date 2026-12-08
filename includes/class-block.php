@@ -18,7 +18,7 @@ class Block {
 	const FRAGMENT_CACHE_PREFIX = 'zotero_display_fragment_';
 
 	/** Increment when cached block markup changes. */
-	const FRAGMENT_CACHE_VERSION = 6;
+	const FRAGMENT_CACHE_VERSION = 7;
 
 	/** Option containing fragment-cache transient keys for explicit invalidation. */
 	const FRAGMENT_CACHE_KEYS_OPTION = 'zotero_display_fragment_cache_keys';
@@ -113,17 +113,7 @@ class Block {
 		);
 		$attributes = wp_parse_args( $attributes, $defaults );
 
-		$settings = Settings::get_settings();
-
-		$query_args = array(
-			'library_type'  => ! empty( $attributes['libraryType'] ) ? $attributes['libraryType'] : $settings['library_type'],
-			'library_id'    => ! empty( $attributes['libraryId'] ) ? $attributes['libraryId'] : $settings['library_id'],
-			'api_key'       => $settings['api_key'],
-			'collection'    => $attributes['collection'],
-			'sort'          => $attributes['sortBy'],
-			'direction'     => $attributes['sortDirection'],
-			'cache_minutes' => $settings['cache_minutes'],
-		);
+		$query_args = Source_Access::block_source( $attributes, Settings::get_settings() );
 
 		if ( empty( $query_args['library_id'] ) ) {
 			if ( current_user_can( 'edit_posts' ) ) {
@@ -137,6 +127,10 @@ class Block {
 			return current_user_can( 'edit_posts' )
 				? '<p class="zotero-display-error">' . esc_html( $valid->get_error_message() ) . '</p>'
 				: '';
+		}
+
+		if ( ! current_user_can( 'manage_options' ) && ! Source_Access::is_published( $query_args ) ) {
+			return '';
 		}
 
 		$per_page           = min( 100, max( 1, (int) $attributes['itemsPerPage'] ) );
@@ -196,7 +190,6 @@ class Block {
 			'authorQuery'       => '',
 			'authorSuggestions' => array(),
 			'authorOpen'        => false,
-			'activeAuthorIndex' => -1,
 			'items'             => array(),
 			'hasFetched'        => false,
 			'isLoading'         => false,
@@ -247,7 +240,7 @@ class Block {
 		<div <?php echo $wrapper_attrs; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> data-wp-interactive="zotero-display" <?php echo wp_interactivity_data_wp_context( $context ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Core generates an escaped directive attribute. ?>>
 			<?php if ( $is_partial ) : ?>
 				<p class="zotero-display-sync-message" role="status" aria-live="polite" aria-atomic="true" data-wp-text="context.syncMessage"><?php echo esc_html( $sync_message ); ?></p>
-				<progress value="<?php echo esc_attr( $public_state['processed'] ); ?>" max="<?php echo esc_attr( max( 1, (int) $public_state['total'] ) ); ?>" data-wp-bind--value="context.syncProcessed" data-wp-bind--max="context.syncProgressMax">
+				<progress aria-label="<?php esc_attr_e( 'Publication synchronization', 'publications-list-display-for-zotero' ); ?>" value="<?php echo esc_attr( $public_state['processed'] ); ?>" max="<?php echo esc_attr( max( 1, (int) $public_state['total'] ) ); ?>" data-wp-bind--value="context.syncProcessed" data-wp-bind--max="context.syncProgressMax">
 					<?php echo esc_html( $sync_message ); ?>
 				</progress>
 			<?php endif; ?>
@@ -279,7 +272,7 @@ class Block {
 							<div class="zotero-author-combobox">
 								<label for="<?php echo esc_attr( $author_input_id ); ?>"><span class="screen-reader-text"><?php esc_html_e( 'Filter by author', 'publications-list-display-for-zotero' ); ?></span></label>
 								<input id="<?php echo esc_attr( $author_input_id ); ?>" type="search" class="zotero-display-filter" placeholder="<?php esc_attr_e( 'Search authors…', 'publications-list-display-for-zotero' ); ?>" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="<?php echo esc_attr( $author_results_id ); ?>" data-wp-bind--aria-expanded="context.authorOpen" data-wp-bind--value="context.authorQuery" data-wp-on--input="actions.searchAuthors" data-wp-on--keydown="actions.authorKeydown" />
-								<ul id="<?php echo esc_attr( $author_results_id ); ?>" class="zotero-author-results" role="listbox" data-wp-bind--hidden="!context.authorOpen">
+								<ul id="<?php echo esc_attr( $author_results_id ); ?>" class="zotero-author-results" role="listbox" aria-label="<?php esc_attr_e( 'Author suggestions', 'publications-list-display-for-zotero' ); ?>" data-wp-bind--hidden="!context.authorOpen">
 									<template data-wp-each--author="context.authorSuggestions" data-wp-each-key="context.author.value">
 										<li role="presentation"><button type="button" role="option" data-wp-on--click="actions.selectAuthor" data-wp-on--keydown="actions.selectAuthorKeydown"><span data-wp-text="context.author.value"></span> <span aria-hidden="true">(<span data-wp-text="context.author.count"></span>)</span></button></li>
 									</template>
@@ -373,6 +366,7 @@ class Block {
 				array(
 					'version'    => ZOTERO_DISPLAY_VERSION . ':' . self::FRAGMENT_CACHE_VERSION,
 					'query_args' => $query_args,
+					'access'     => Sync::access_partition( Source_Access::credential( $query_args ) ),
 					'page'       => max( 1, (int) $page ),
 					'attributes' => $attributes,
 					'locale'     => determine_locale(),
@@ -493,7 +487,7 @@ class Block {
 			data-wp-init="callbacks.pollSync"<?php endif; ?>>
 			<p class="zotero-display-sync-message" role="status" aria-live="polite" aria-atomic="true" data-wp-text="context.syncMessage"><?php echo esc_html( $message ); ?></p>
 			<?php if ( ! $is_error ) : ?>
-				<progress value="<?php echo esc_attr( $processed ); ?>" max="<?php echo esc_attr( max( 1, $total ) ); ?>" data-wp-bind--value="context.syncProcessed" data-wp-bind--max="context.syncProgressMax">
+				<progress aria-label="<?php esc_attr_e( 'Publication synchronization', 'publications-list-display-for-zotero' ); ?>" value="<?php echo esc_attr( $processed ); ?>" max="<?php echo esc_attr( max( 1, $total ) ); ?>" data-wp-bind--value="context.syncProcessed" data-wp-bind--max="context.syncProgressMax">
 					<?php echo esc_html( $message ); ?>
 				</progress>
 			<?php endif; ?>
