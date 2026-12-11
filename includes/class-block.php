@@ -170,8 +170,8 @@ class Block {
 			: '';
 
 		$context = array(
-			'itemsUrl'          => esc_url_raw( rest_url( REST_Controller::NAMESPACE . '/items' ) ),
-			'authorsUrl'        => esc_url_raw( rest_url( REST_Controller::NAMESPACE . '/authors' ) ),
+			'itemsUrl'          => esc_url_raw( rest_url( REST_Controller::REST_NAMESPACE . '/items' ) ),
+			'authorsUrl'        => esc_url_raw( rest_url( REST_Controller::REST_NAMESPACE . '/authors' ) ),
 			'sourceSignature'   => Sync::source_signature( $query_args ),
 			'libraryType'       => $query_args['library_type'],
 			'libraryId'         => $query_args['library_id'],
@@ -454,8 +454,8 @@ class Block {
 
 		$context       = array(
 			'reloadOnFirstItems'   => true,
-			'itemsUrl'             => esc_url_raw( rest_url( REST_Controller::NAMESPACE . '/items' ) ),
-			'authorsUrl'           => esc_url_raw( rest_url( REST_Controller::NAMESPACE . '/authors' ) ),
+			'itemsUrl'             => esc_url_raw( rest_url( REST_Controller::REST_NAMESPACE . '/items' ) ),
+			'authorsUrl'           => esc_url_raw( rest_url( REST_Controller::REST_NAMESPACE . '/authors' ) ),
 			'sourceSignature'      => Sync::source_signature( $query_args ),
 			'libraryType'          => $query_args['library_type'],
 			'libraryId'            => $query_args['library_id'],

@@ -8,6 +8,15 @@
 	"description": "Display live Zotero library items as a searchable, filterable bibliography.",
 	"keywords": [ "zotero", "bibliography", "citations", "references" ],
 	"textdomain": "publications-list-display-for-zotero",
+	"variations": [
+		{
+			"name": "group-library",
+			"title": "Publications List Display for Zotero",
+			"isDefault": true,
+			"scope": [ "inserter" ],
+			"attributes": { "libraryType": "group" }
+		}
+	],
 	"attributes": {
 		"libraryType": {
 			"type": "string",

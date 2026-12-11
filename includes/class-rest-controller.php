@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class REST_Controller {
 
-	const NAMESPACE = 'zotero-display/v1';
+	const REST_NAMESPACE = 'zotero-display/v1';
 
 	/**
 	 * Singleton instance.
@@ -50,7 +50,7 @@ class REST_Controller {
 	 */
 	public function register_routes() {
 		register_rest_route(
-			self::NAMESPACE,
+			self::REST_NAMESPACE,
 			'/items',
 			array(
 				'methods'             => \WP_REST_Server::READABLE,
@@ -124,7 +124,7 @@ class REST_Controller {
 		);
 
 		register_rest_route(
-			self::NAMESPACE,
+			self::REST_NAMESPACE,
 			'/authors',
 			array(
 				'methods'             => \WP_REST_Server::READABLE,

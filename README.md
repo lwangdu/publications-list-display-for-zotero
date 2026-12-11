@@ -4,7 +4,7 @@ Publications List Display for Zotero is a dynamic WordPress block that displays 
 
 This is an independent third-party integration for Zotero. It is not affiliated with or endorsed by Zotero.
 
-Current version: **1.0.8**
+Current version: **1.0.9**
 
 ## Requirements
 
@@ -33,7 +33,7 @@ Current version: **1.0.8**
 
 ### Should I select Group Library or User Library?
 
-Choose **Group Library** for a shared Zotero group, or **User Library** for an individual account’s library. The type must match the numeric ID. Group Library is the default for new configurations; existing saved choices are preserved. Blocks inherit the plugin settings unless you set an override.
+Choose **Group Library** for a shared Zotero group, or **User Library** for an individual account’s library. The type must match the numeric ID. Group Library is the default for new configurations; existing saved choices are preserved. New blocks start with Group Library selected. Choose Use plugin default in the block sidebar to follow the site’s library type. A blank Library / Group ID uses the site’s default ID.
 
 ### Where do I find my library or group ID?
 
@@ -61,7 +61,7 @@ HTTP 400 indicates a rejected request; HTTP 403 indicates access was refused. Ch
 
 ### Will updating the plugin preserve my settings and publications?
 
-Replacing the installed plugin through WordPress’s upload/update flow preserves saved settings. This security update rebuilds the local index to separate anonymous data from data imported using an approved credential. Back up the site before updating, and do not delete the plugin first: deletion runs uninstall cleanup and removes plugin-owned data. Changing connection settings or selecting **Clear Zotero Cache** also clears the local index and requires synchronization again. The Group Library default does not override an existing saved User Library choice.
+Replacing the installed plugin through WordPress’s upload/update flow preserves saved settings. Upgrading from a version earlier than 1.0.8 rebuilds the local index to separate anonymous data from data imported using an approved credential. Back up the site before updating, and do not delete the plugin first: deletion runs uninstall cleanup and removes plugin-owned data. Changing connection settings or selecting **Clear Zotero Cache** also clears the local index and requires synchronization again. The Group Library default does not override an existing saved User Library choice.
 
 For more help, see [Troubleshooting](#troubleshooting).
 
@@ -220,6 +220,12 @@ Open **Settings → Publications List Display for Zotero** and select **Clear Zo
 Compare against Zotero's top-level **items in this view** count. Child attachments and annotations are intentionally excluded, while standalone attachments are included.
 
 ## Changelog
+
+### 1.0.9
+
+- Fix a PHP 8.6 deprecation when registering the Zotero REST endpoints.
+- New bibliography blocks start with Group Library selected in the editor. Existing blocks keep their saved library choice.
+- Refresh filter counts as new publications arrive during the initial sync.
 
 ### 1.0.8
 

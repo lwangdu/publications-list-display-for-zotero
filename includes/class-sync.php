@@ -422,7 +422,7 @@ class Sync {
 		}
 
 		$stats = $include_facets
-			? self::get_stats( $where, true, $include_authors )
+			? self::get_stats( $where, $total, $include_authors )
 			: array( 'total_items' => $total );
 
 		$result = array(
@@ -766,17 +766,17 @@ class Sync {
 	 * Compute statistics and optional facets using the same result conditions.
 	 *
 	 * @param array $where           Prepared-query components.
-	 * @param bool  $include_facets  Whether to include facet arrays.
+	 * @param int   $total           Matching item count in the current index.
 	 * @param bool  $include_authors Whether to include the author facet.
 	 * @return array Statistics.
 	 */
-	private static function get_stats( array $where, $include_facets, $include_authors ) {
+	private static function get_stats( array $where, $total, $include_authors ) {
 		global $wpdb;
 
 		$items_table    = self::items_table();
 		$creators_table = self::creators_table();
 		$prepared_where = self::prepare_sql( $where['sql'], $where['params'] );
-		$identity       = md5( wp_json_encode( array( $where, (bool) $include_authors ) ) );
+		$identity       = md5( wp_json_encode( array( $where, $total, (bool) $include_authors ) ) );
 		$cache_key      = 'zotero_display_stats_' . $where['params'][0] . '_' . ( hexdec( substr( $identity, 0, 4 ) ) % 32 );
 		$cached_stats   = get_transient( $cache_key );
 		if ( is_array( $cached_stats ) && $identity === $cached_stats['identity'] ) {

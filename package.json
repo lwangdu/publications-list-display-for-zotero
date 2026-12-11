@@ -1,6 +1,6 @@
 {
 	"name": "publications-list-display-for-zotero",
-	"version": "1.0.8",
+	"version": "1.0.9",
 	"description": "Display live Zotero library data as a searchable, filterable Gutenberg bibliography.",
 	"private": true,
 	"scripts": {
